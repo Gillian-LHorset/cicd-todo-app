@@ -53,7 +53,25 @@ jobs:
         env:
           DB_URL: mysql://${{secrets.MYSQL_USER}}:${{secrets.MYSQL_PASSWORD}}@localhost:3306/${{secrets.MYSQL_DATABASE}}
         run: npm run start
-  
+  cypress-run:
+    name: cypress on ${{matrix.browser}}
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        browser: [chrome, firefox, edge]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install backend dependencies
+        working-directory: ./backend
+        run: npm ci
+      - name: Cypress run on ${{matrix.browser}}
+        uses: cypress-io/github-action@v7
+        with:
+          working-directory: ./backend
+          build: npm run build
+          start: npm run start
+          browser: ${{matrix.browser}}
   build:
     name: building the frontend
     runs-on: ubuntu-latest
