@@ -5,8 +5,8 @@ import vueJsx from '@vitejs/plugin-vue-jsx'
 //import svgLoader from 'vite-svg-loader'
 import { fileURLToPath, URL } from 'node:url'
 
-export default defineConfig({
-  base: '/cicd-todo-app/',
+export default defineConfig(({ mode }) => ({
+  base: mode === 'production' ? '/cicd-todo-app/' : '/',
   plugins: [
     vue(),
     vueJsx(),
@@ -34,4 +34,13 @@ export default defineConfig({
       },
     },
   },
-})
+  preview: {
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+        secure: false,
+      },
+    },
+  },
+}))

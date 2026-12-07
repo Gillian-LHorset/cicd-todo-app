@@ -54,24 +54,53 @@ jobs:
           DB_URL: mysql://${{secrets.MYSQL_USER}}:${{secrets.MYSQL_PASSWORD}}@localhost:3306/${{secrets.MYSQL_DATABASE}}
         run: npm run start
   cypress-run:
-    name: cypress on ${{matrix.browser}}
+    name: Cypress E2E (${{ matrix.browser }})
     runs-on: ubuntu-24.04
+    container:
+      image: cypress/browsers:node-22.19.0-chrome-139.0.7258.154-1-ff-142.0.1-edge-139.0.3405.125-1
+      options: --shm-size=2g
     strategy:
+      fail-fast: false
       matrix:
         browser: [chrome, firefox, edge]
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
       - name: Install backend dependencies
         working-directory: ./backend
         run: npm ci
-      - name: Cypress run on ${{matrix.browser}}
+
+      - name: Start backend in test mode
+        working-directory: ./backend
+        run: |
+          nohup npm run start:e2e > /tmp/backend.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf -X POST http://localhost:3000/test/reset > /dev/null; then
+              echo "Backend is ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/backend.log
+          exit 1
+
+      - name: Cypress run on ${{ matrix.browser }}
         uses: cypress-io/github-action@v7
         with:
-          working-directory: ./backend
-          build: npm run build
-          start: npm run start
-          browser: ${{matrix.browser}}
+          working-directory: ./frontend
+          start: npm run dev -- --port 4173
+          wait-on: http://localhost:4173
+          wait-on-timeout: 120
+          browser: ${{ matrix.browser }}
+
+      - name: Upload Cypress screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-screenshots-${{ matrix.browser }}
+          path: frontend/cypress/screenshots
+          if-no-files-found: ignore
   build:
     name: building the frontend
     runs-on: ubuntu-latest
