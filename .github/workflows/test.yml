@@ -75,15 +75,21 @@ jobs:
         working-directory: ./backend
         run: |
           nohup npm run start:e2e > /tmp/backend.log 2>&1 &
-          for i in $(seq 1 30); do
-            if curl -sf -X POST http://localhost:3000/test/reset > /dev/null; then
-              echo "Backend is ready"
-              exit 0
-            fi
-            sleep 1
-          done
-          cat /tmp/backend.log
-          exit 1
+          node -e "
+            (async () => {
+              for (let i = 0; i < 30; i++) {
+                try {
+                  const res = await fetch('http://localhost:3000/test/reset', { method: 'POST' });
+                  if (res.ok) {
+                    console.log('Backend is ready');
+                    process.exit(0);
+                  }
+                } catch {}
+                await new Promise((r) => setTimeout(r, 1000));
+              }
+              process.exit(1);
+            })();
+          " || { cat /tmp/backend.log; exit 1; }
 
       - name: Cypress run on ${{ matrix.browser }}
         uses: cypress-io/github-action@v7
