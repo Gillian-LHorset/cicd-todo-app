@@ -44,10 +44,11 @@ Cypress.Commands.add('login', (email: string, password: string) => {
   cy.session(
     email,
     () => {
+      cy.visit('/login');
+
       // Intercept API calls related to todos to ensure they complete before proceeding
       cy.intercept('GET', '/api/todo').as('getTodos');
 
-      cy.visit('/login');
       cy.get('input[name=email]').type(email);
       cy.get('input[name=password]').type(`${password}{enter}`, { log: false });
 

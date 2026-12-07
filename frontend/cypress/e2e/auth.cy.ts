@@ -14,17 +14,17 @@ describe('Enregistrement, connexion et déconnexion', () => {
 
     cy.get('button[type="submit"]').contains('Créer un compte').click();
 
+    cy.url().should('include', '/login');
     cy.visit('/');
     cy.url().should('include', '/login');
   });
 
   it('Se connecter à un utilisateur existant', () => {
+    cy.createUser(Cypress.env('USER_EMAIL'),Cypress.env('USER_PASSWORD'));
+    cy.visit('/login');
 
     // Intercepter les appels API liés aux tâches pour s'assurer avant de poursuivre.
     cy.intercept('GET', '/api/todo').as('getTodos');
-    
-    cy.createUser(Cypress.env('USER_EMAIL'),Cypress.env('USER_PASSWORD'));
-    cy.visit('/login');
 
     cy.get('input[name="email"]').type(Cypress.env('USER_EMAIL'));
     cy.get('input[name="password"]').type(Cypress.env('USER_PASSWORD'));
