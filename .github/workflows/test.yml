@@ -58,7 +58,7 @@ jobs:
     runs-on: ubuntu-24.04
     container:
       image: cypress/browsers:node-22.19.0-chrome-139.0.7258.154-1-ff-142.0.1-edge-139.0.3405.125-1
-      options: --shm-size=2g
+      options: --user 1001 --shm-size=2g
     strategy:
       fail-fast: false
       matrix:
