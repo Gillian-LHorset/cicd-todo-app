@@ -97,7 +97,26 @@ jobs:
 
       - name: Cypress run on ${{ matrix.browser }}
         working-directory: ./frontend
-        run: npx start-server-and-test "vite dev --port 4173" http-get://localhost:4173 "cypress run --e2e --browser ${{ matrix.browser }}"
+        run: |
+          npx vite dev --host --port 4173 > /tmp/frontend.log 2>&1 &
+          VITE_PID=$!
+          trap 'kill $VITE_PID 2>/dev/null || true' EXIT
+          node -e "
+            (async () => {
+              for (let i = 0; i < 30; i++) {
+                try {
+                  const res = await fetch('http://localhost:4173', { headers: { accept: 'text/html' } });
+                  if (res.ok) {
+                    console.log('Frontend is ready');
+                    process.exit(0);
+                  }
+                } catch {}
+                await new Promise((r) => setTimeout(r, 1000));
+              }
+              process.exit(1);
+            })();
+          " || { cat /tmp/frontend.log; exit 1; }
+          npx cypress run --e2e --browser ${{ matrix.browser }}
 
       - name: Upload Cypress screenshots on failure
         if: failure()
