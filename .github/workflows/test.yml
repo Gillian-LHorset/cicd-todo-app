@@ -98,7 +98,8 @@ jobs:
       - name: Cypress run on ${{ matrix.browser }}
         working-directory: ./frontend
         run: |
-          npx vite dev --host --port 4173 > /tmp/frontend.log 2>&1 &
+          npx vite build --mode test
+          npx vite preview --mode test --host --port 4173 > /tmp/frontend.log 2>&1 &
           VITE_PID=$!
           trap 'kill $VITE_PID 2>/dev/null || true' EXIT
           node -e "
