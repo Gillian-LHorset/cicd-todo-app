@@ -1,8 +1,11 @@
+name: CI/CD Todo App
+
 on:
   push:
     branches:
-    - main
+      - main
   workflow_dispatch:
+
 jobs:
   run_docker:
     name: running the databe on docker
@@ -16,13 +19,13 @@ jobs:
         with:
           compose-file: "./docker-compose.yaml"
         env:
-          MYSQL_ROOT_PASSWORD:  ${{ secrets.MYSQL_ROOT_PASSWORD }}
-          MYSQL_DATABASE:  ${{ secrets.MYSQL_DATABASE }}
-          MYSQL_USER:  ${{ secrets.MYSQL_USER }}
-          MYSQL_PASSWORD:  ${{ secrets.MYSQL_PASSWORD }}
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+          MYSQL_DATABASE: ${{ secrets.MYSQL_DATABASE }}
+          MYSQL_USER: ${{ secrets.MYSQL_USER }}
+          MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
           MONGO_INITDB_ROOT_USERNAME: ${{secrets.MONGO_INITDB_ROOT_USERNAME}}
           MONGO_INITDB_ROOT_PASSWORD: ${{secrets.MONGO_INITDB_ROOT_PASSWORD}}
-    
+
   run_backend:
     name: running the backend
     runs-on: ubuntu-latest
@@ -61,6 +64,7 @@ jobs:
       options: --user 1001 --shm-size=2g
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         browser: [chrome, firefox, edge]
     steps:
@@ -132,7 +136,6 @@ jobs:
     permissions:
       contents: write
     steps:
-
       - name: Checkout code
         uses: actions/checkout@v7.0.1
 
@@ -159,6 +162,3 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./frontend/dist
-
-      
-    
