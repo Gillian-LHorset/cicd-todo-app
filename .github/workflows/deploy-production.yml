@@ -1,6 +1,5 @@
-# Déploie l'application sur le staging de la VM du groupe, à travers Tailscale.
-#   - automatiquement après la réussite de la CI sur main ;
-#   - manuellement depuis l'onglet Actions (workflow_dispatch).
+# Déploie l'application sur la production de la VM du groupe, à travers Tailscale.
+#   - uniquement manuellement depuis l'onglet Actions (workflow_dispatch).
 #
 # Secrets du dépôt   : TS_OAUTH_CLIENT_ID, TS_OAUTH_SECRET, SSH_PRIVATE_KEY
 # Variables du dépôt : VM_HOST, TS_TAG, SSH_KNOWN_HOSTS, PROD_URL (facultative)
@@ -9,25 +8,24 @@ name: Déploiement production
 on:
   workflow_dispatch:
 
-# Un seul déploiement à la fois vers le staging.
+# Un seul déploiement à la fois vers la production.
 concurrency:
-  group: deploy-staging
+  group: deploy-production
   cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  deploy-staging:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+  deploy-production:
     runs-on: ubuntu-latest
-    environment: staging
+    environment: production
     timeout-minutes: 10
     env:
       VM_HOST: ${{ vars.VM_HOST }}
       TS_TAG: ${{ vars.TS_TAG }}
-      TARGET: /var/www/todo/staging
-      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      TARGET: /var/www/todo/production
+      DEPLOY_SHA: ${{ github.sha }}
 
     steps:
       - name: Récupérer le code
@@ -125,27 +123,27 @@ jobs:
 
       - name: Installer les dépendances et recharger l'API avec PM2
         run: |
-          ssh vm "cd '$TARGET/backend' && npm ci --omit=dev && pm2 startOrReload ecosystem.config.js --update-env && pm2 save"
+          ssh vm "cd '$TARGET/backend' && npm ci --omit=dev && PM2_APP_NAME=todo-production ENV_FILE=/etc/todo/production.env pm2 startOrReload ecosystem.config.js --update-env && pm2 save"
 
       # Le runner n'a accès qu'au port 22 : le test HTTP s'exécute sur la VM.
-      - name: Vérifier le staging sur la VM
+      - name: Vérifier la production sur la VM
         run: |
           SHORT_SHA="${DEPLOY_SHA::7}"
           ssh vm bash -s -- "$SHORT_SHA" <<'EOF'
           set -euo pipefail
           EXPECTED_VERSION="$1"
           for i in $(seq 1 10); do
-            if API_RESP=$(curl -fsS http://localhost:8080/api/hello 2>/dev/null) && echo "$API_RESP" | grep -Fq "$EXPECTED_VERSION"; then
+            if API_RESP=$(curl -fsS http://localhost:80/api/hello 2>/dev/null) && echo "$API_RESP" | grep -Fq "$EXPECTED_VERSION"; then
               echo "$API_RESP"
-              curl -fsS http://localhost:8080/ | grep -Fo "Version $EXPECTED_VERSION"
+              curl -fsS http://localhost/ | grep -Fo "Version $EXPECTED_VERSION"
               exit 0
             fi
             sleep 2
           done
-          echo "Le staging ne répond pas avec la version attendue ($EXPECTED_VERSION)"
+          echo "La production ne répond pas avec la version attendue ($EXPECTED_VERSION)"
           pm2 list || true
-          pm2 logs todo-staging --nostream --lines 30 || true
-          curl -i http://localhost:8080/api/hello || true
+          pm2 logs todo-production --nostream --lines 30 || true
+          curl -i http://localhost:80/api/hello || true
           exit 1
           EOF
 
@@ -169,7 +167,7 @@ jobs:
           PROD_URL: ${{ vars.PROD_URL }}
         run: |
           {
-            echo "### Staging déployé"
+            echo "### Production déployée"
             echo "- VM : \`$VM_HOST\`"
             echo "- Version : \`${DEPLOY_SHA::7}\`"
             if [ -n "$PROD_URL" ]; then echo "- Adresse : $PROD_URL"; fi
