@@ -41,31 +41,19 @@ Cypress.Commands.add("createUser", (email: string, password: string) => {
 });
 
 Cypress.Commands.add('login', (email: string, password: string) => {
-  cy.session(
-    email,
-    () => {
-      cy.visit('/login');
+  cy.visit('/login');
 
-      // Intercept API calls related to todos to ensure they complete before proceeding
-      cy.intercept('GET', '/api/todo').as('getTodos');
+  // Intercept API calls related to todos to ensure they complete before proceeding
+  cy.intercept('GET', '/api/todo').as('getTodos');
 
-      cy.get('input[name=email]').type(email);
-      cy.get('input[name=password]').type(`${password}{enter}`, { log: false });
+  cy.get('input[name=email]').type(email);
+  cy.get('input[name=password]').type(`${password}{enter}`, { log: false });
 
-      // Attend le chargement initial des todos
-      cy.wait('@getTodos');
-      
-      cy.url().should('include', '/');
-      cy.get('h2').contains('Nouvelle tâche').should('exist');
-    },
-    {
-      validate: () => {
-        cy.window().then((win) => {
-          expect(win.localStorage.getItem('token')).to.be.a('string');
-        });
-      },
-    }
-  )
+  // Attend le chargement initial des todos
+  cy.wait('@getTodos');
+
+  cy.url().should('include', '/');
+  cy.get('h2').contains('Nouvelle tâche').should('exist');
 });
 
 Cypress.Commands.add('todo', (todoText: string) => {
