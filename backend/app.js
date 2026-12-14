@@ -3,7 +3,10 @@ const express = require('express');
 const path = require('path');
 const cookieParser = require('cookie-parser');
 
-// Load env vars (silently ignored when .env is absent, never overrides existing env vars)
+// Load env vars (ENV_FILE from PM2 on VM, or local .env in dev; never overrides existing vars)
+if (process.env.ENV_FILE) {
+  require('dotenv').config({ path: process.env.ENV_FILE });
+}
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const { sequelize: db } = require('./config/database');

@@ -147,6 +147,9 @@ jobs:
             sleep 2
           done
           echo "Le staging ne répond pas avec la version attendue ($EXPECTED_VERSION)"
+          pm2 list || true
+          pm2 logs todo-staging --nostream --lines 30 || true
+          curl -i http://localhost:8080/api/hello || true
           exit 1
           EOF
 
