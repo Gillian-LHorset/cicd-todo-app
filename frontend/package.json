@@ -73,6 +73,12 @@
   "browserslist": [
     "defaults"
   ],
+  "overrides": {
+    "js-beautify": {
+      "editorconfig": "^4.0.3",
+      "glob": "^14.0.9"
+    }
+  },
   "allowScripts": {
     "cypress@15.21.2": true,
     "esbuild@0.25.1": true,
