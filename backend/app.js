@@ -3,9 +3,8 @@ const express = require('express');
 const path = require('path');
 const cookieParser = require('cookie-parser');
 
-// Load env vars
-// testing without loading env
-// process.loadEnvFile('./.env');
+// Load env vars (silently ignored when .env is absent, never overrides existing env vars)
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const { sequelize: db } = require('./config/database');
 const { initModels } = require('./models');

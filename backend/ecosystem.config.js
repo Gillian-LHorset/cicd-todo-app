@@ -1,14 +1,13 @@
 module.exports = {
   apps: [
     {
-      name: 'server',
-      script: './index.js',
-      env_production: {
-        NODE_ENV: 'production',
-        PORT: 80
-      },
-      exec_mode: 'cluster',
-      instances: 0
+      name: process.env.PM2_APP_NAME || 'todo-staging',
+      script: './app.js',
+      exec_mode: 'fork',
+      instances: 1,
+      env: {
+        NODE_ENV: 'production'
+      }
     }
   ]
 };
