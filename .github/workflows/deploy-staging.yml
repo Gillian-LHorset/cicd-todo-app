@@ -1,6 +1,6 @@
 # Déploie l'application sur le staging de la VM du groupe, à travers Tailscale.
 #   - automatiquement après la réussite de la CI sur main ;
-#   - manuellement depuis l'onglet Actions (workflow_dispatch).
+#   - manuellement depuis l'onglet Actions (workflow_dispatch, branche main uniquement).
 #
 # Secrets du dépôt   : TS_OAUTH_CLIENT_ID, TS_OAUTH_SECRET, SSH_PRIVATE_KEY
 # Variables du dépôt : VM_HOST, TS_TAG, SSH_KNOWN_HOSTS, STAGING_URL (facultative)
@@ -23,7 +23,9 @@ permissions:
 
 jobs:
   deploy-staging:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     environment: staging
     timeout-minutes: 10
